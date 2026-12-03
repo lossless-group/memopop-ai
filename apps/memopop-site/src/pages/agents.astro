@@ -1,0 +1,149 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/Header.astro';
+
+// Step list, order and endings come from apps/memopop-orchestrator/src/workflow.py.
+// Nothing regenerates this page: when the pipeline changes, update the `S` and `E`
+// lists in the inline script and the commit named in the footnote.
+---
+
+<BaseLayout
+  title="How the agents work — MemoPop AI"
+  description="Click through every step MemoPop takes to write an investment memo, and see what does the work at each one."
+>
+  <Header active="agents" />
+
+  <main class="agents">
+    <div class="container">
+      <header class="agents__head">
+        <p class="eyebrow">Agent diagram</p>
+        <h1 class="agents__title gradient-text">How MemoPop writes a memo</h1>
+        <p class="agents__lede">A full run goes through 33 steps in order, then ends in one of two ways. Some use AI, and some are ordinary code. Each step passes its work to the next through one shared record and files on disk. Click any step to see what it does.</p>
+      </header>
+<div class="bar"><div class="grp" id="modes" role="group" aria-label="Run type"><span>Show:</span><button class="ctl" id="m2" aria-pressed="true">Sources approved</button><button class="ctl" id="m1" aria-pressed="false">Sources not approved yet</button></div>
+<div class="grp" id="filters" role="group" aria-label="Filter by what runs the step"></div></div>
+<div class="layout"><div id="map"></div><aside aria-live="polite" id="info"></aside></div>
+<p class="foot">Drawn from <code>src/workflow.py</code> at commit <code>740dda6</code>. The colors show the main thing that does each step's work. “Claude” calls try the Claude Code subscription first and the paid API second, where the step uses the shared model helper.</p>
+    </div>
+  </main>
+</BaseLayout>
+
+<script is:inline>
+(() => {
+const K={claude:"Claude",perplexity:"Perplexity",web:"Web search",code:"Plain code",human:"Person"};
+// id, name, kind, what, writes/changes, note
+const S=[
+["Read what we have","Use the company's own material first. Missing inputs are skipped.","Facts from the company's own files",[
+["dataroom","Read the data room","claude","Sorts every document, then pulls out facts such as finances, team, legal terms and the ownership table.","Data room findings","Skipped when there is no data room."],
+["deck_analyst","Read the pitch deck","claude","Looks at the slides as images and pulls out facts and early section notes.","Deck findings","Skipped when there is no deck."]]],
+["Research","Gather outside facts, and drop bad links before anyone writes.","",[
+["research","Search the web","claude","Searches the web, then has Claude summarize what it found.","General research notes","Search uses Tavily or another provider, set in the configuration."],
+["section_research","Research each section","perplexity","Does deeper research for every section in the outline.","1-research/","With approved sources, it reads only those instead. Claude then writes the notes."],
+["competitive_researcher","Find competitors","perplexity","Searches several ways for possible competitors.","Competitor candidates"],
+["competitive_evaluator","Sort competitors","perplexity","Labels each candidate as a direct, indirect or nearby competitor.","Competitor list with labels"],
+["cite","Add citations","perplexity","Adds source links to the research and keeps existing ones.","1-research/"],
+["cleanup_research","Gate 1: check links","code","Tests every link. Dead links and links that look made up are removed before the writer sees them.","1-research/","First of two link checks."],
+["aggregate_sources","Collect the sources","human","Builds one source list for an analyst to review, then stops the run until it is approved.","Sources--Aggregated.md","With approved sources, it passes straight through."]]],
+["Write","Draft each section separately, then add links and visuals.","Section files, one per section",[
+["draft","Write the sections","claude","Writes one section at a time from the outline and the research. The writer has no search tool.","2-sections/"],
+["inject_deck_images","Add deck images","code","Places pitch deck pictures in the right sections.","2-sections/"],
+["enrich_trademark","Add the company logo","code","Puts the company's logo in the header.","Memo header"],
+["enrich_socials","Add team profiles","web","Finds LinkedIn pages for named team members.","2-sections/","Uses Tavily, with DuckDuckGo as backup."],
+["enrich_links","Link organizations","claude","Adds website links for investors, partners and other organizations.","2-sections/"],
+["generate_tables","Build tables","claude","Turns data in the notes and sections into tables.","2-sections/"],
+["generate_diagrams","Draw diagrams","code","Draws market-size diagrams with a charting library.","2-sections/ and image files"],
+["enrich_visualizations","Find charts","code","Would find and embed outside charts.","Nothing","Turned off today. It is in the line but skips itself."],
+["revise_summaries","Rewrite the bookends","claude","Rewrites the opening summary and closing once the rest is done.","2-sections/"]]],
+["Assemble and check facts","Build one memo, then test its links and claims.","Checked sections and a source list",[
+["cleanup_sections","Gate 2: check links","code","Tests every link again, catching bad ones added during writing.","2-sections/","Second of two link checks."],
+["assemble_citations","Join into one memo","code","Combines the sections and gives each source one shared key.","The final draft file"],
+["fix_citation_spacing","Tidy citation marks","code","Fixes the spacing around citations.","The final draft file"],
+["validate_citations","Check citations","code","Looks for wrong dates and duplicate sources.","Citation report"],
+["fact_check","List the claims","code","Picks out the claims that need checking.","4-fact-check","No AI here."],
+["attribution_audit","Right company?","code","Flags true numbers that belong to a different company.","3-attribution-audit"],
+["fact_verify","Check the claims","perplexity","Searches for evidence on each claim.","4-fact-check-verified"],
+["fact_correct","Fix wrong claims","claude","Edits the section files where a claim was wrong.","2-sections/ and 4-corrections-log"],
+["source_catalog","List all sources","code","Makes a full source list for each section.","3-source-catalog/"]]],
+["Score and finish","Grade the memo and add the final pieces.","The quality score decides the ending",[
+["validate","Grade the memo","claude","Gives the memo a score from 0 to 10 against the style guide.","3-validation","Sees only the memo and style guide, and grades it before the memo is rebuilt."],
+["scorecard","Fill the scorecard","claude","Rates the company with the firm's own scorecard.","5-scorecard/"],
+["integrate_scorecard","Insert the scorecard","code","Adds the scorecard and rebuilds the memo with the fact fixes.","The final draft file"],
+["scorecard_nav","Add score overview","code","Puts a score table in the opening summary.","The final draft file"],
+["toc","Add the contents list","code","Builds the table of contents last, when headings are settled.","The final draft file"],
+["one_pager","Make the one-pager","claude","Creates a single-page summary.","6-one-pager"]]],
+];
+const E=[["finalize","Finish","code","Confirms the final memo exists and saves the record of the run.","Saved run record","Happens when the score is 8 or higher."],
+["human_review","Human review","human","Saves the draft with a list of problems and suggested fixes.","Draft for review","Happens when the score is below 8. The run ends here; it does not loop back by itself."]];
+const all=[...S.flatMap(s=>s[3]),...E],num={};all.forEach((n,i)=>num[n[0]]=i<33?i+1:"End");
+let sel="draft",approved=true,filter=null;
+const $=id=>document.getElementById(id);
+const btn=n=>`<button class="node ${n[2]} ${n[0]=="enrich_visualizations"?"off":""}" id="n-${n[0]}" data-id="${n[0]}" aria-pressed="false"><small>${num[n[0]]} · ${n[0]=="enrich_visualizations"?"Turned off":K[n[2]]}</small>${n[1]}</button>`;
+$("map").innerHTML=S.map((s,i)=>`<section class="stage" data-s="${i}"><h2>${s[0]}</h2><p>${s[1]}</p><ol class="nodes">${s[3].map(n=>`<li>${btn(n)}</li>`).join("")}</ol></section>`+
+(i==1?`<div class="flow">Source list</div><div class="ask"><b>Has an analyst approved the sources?</b><div class="fork"><div class="out" id="no"><b>No: stop</b>The analyst edits the list, saves it as approved, and runs again from the top.</div><div class="out" id="yes"><b>Yes: continue</b>The writer gets only checked research.</div></div></div><div class="flow" data-late>Approved research</div>`:`<div class="flow" ${i>1?"data-late":""}>${s[2]}</div>`)).join("")+
+`<div class="fork" data-late>${[["Score 8 or higher",E[0]],["Score below 8",E[1]]].map(([t,n])=>`<div class="out"><b style="margin-bottom:8px">${t}</b>${btn(n)}</div>`).join("")}</div>`;
+$("filters").innerHTML="<span>Highlight:</span>"+Object.keys(K).map(k=>`<button class="ctl ${k}" id="f-${k}" data-k="${k}" aria-pressed="false"><span class="dot"></span>${K[k]}</button>`).join("");
+const allowed=()=>approved?all:all.slice(0,9);
+function draw(){
+ const ok=new Set(allowed().map(n=>n[0]));if(!ok.has(sel))sel="aggregate_sources";
+ document.querySelectorAll(".node").forEach(b=>{const n=all.find(x=>x[0]==b.dataset.id);b.setAttribute("aria-pressed",n[0]==sel);b.classList.toggle("fade",!ok.has(n[0])||!!filter&&n[2]!=filter);b.disabled=!ok.has(n[0])});
+ document.querySelectorAll("[data-late]").forEach(e=>e.classList.toggle("fade",!approved));
+ $("yes").classList.toggle("hit",approved);$("no").classList.toggle("hit",!approved);$("yes").classList.toggle("fade",!approved);$("no").classList.toggle("fade",approved);
+ $("m1").setAttribute("aria-pressed",!approved);$("m2").setAttribute("aria-pressed",approved);
+ document.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==filter));
+ const n=all.find(x=>x[0]==sel),st=S.find(s=>s[3].includes(n)),a=allowed().slice(0,33),i=a.indexOf(n);
+ $("info").innerHTML=`<h2>${n[1]}</h2><p>${n[3]}</p><dl><dt>Done by</dt><dd class="${n[2]}"><span class="dot"></span>${sel=="enrich_visualizations"?"Turned off":sel=="aggregate_sources"?"Plain code, then a person":K[n[2]]}</dd><dt>Stage</dt><dd>${st?st[0]:"Ending"}</dd><dt>Produces or changes</dt><dd>${n[4]}</dd>${n[5]?`<dt>Good to know</dt><dd>${n[5]}</dd>`:""}<dt>Name in the code</dt><dd><code>${n[0]}</code></dd></dl><div class="nav"><button id="prev">← Previous</button><button id="next">Next →</button></div>`;
+ $("prev").disabled=i==0;$("next").disabled=i<0||i>=a.length-1;
+ $("prev").onclick=()=>go(i<0?a[a.length-1]:a[i-1]);$("next").onclick=()=>go(a[i+1]);
+}
+function go(n){sel=n[0];draw();$("n-"+sel).scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+$("map").onclick=e=>{const b=e.target.closest(".node");if(b){sel=b.dataset.id;draw()}};
+$("filters").onclick=e=>{const b=e.target.closest("[data-k]");if(b){filter=filter==b.dataset.k?null:b.dataset.k;draw()}};
+$("m1").onclick=()=>{approved=false;draw()};$("m2").onclick=()=>{approved=true;draw()};
+draw();
+})();
+</script>
+
+<style is:global>
+/* Global because the inline script creates the nodes; everything is nested under .agents. */
+.agents{
+--surface:var(--color-bg-elevated);--fg:var(--color-text);--muted:var(--color-text-dim);--line:var(--color-border-strong);--focus:var(--color-accent);
+--claude:#f0a06c;--perplexity:#5cc5d6;--web:#b9a0f0;--code:#a3b4bd;--human:#f58bb0;--on:#101a20;
+--body:var(--font__sans);--mono:var(--font__mono);
+padding:3rem 0 5rem;color:var(--fg);
+.agents__title{font-size:clamp(2.25rem,5vw,3.25rem);margin:.5rem 0 1rem}
+.agents__lede{max-width:64ch;color:var(--color-text-soft);line-height:1.65;font-size:1.05rem}
+h2{font-size:20px;line-height:1.2;margin:0}p{margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;margin-block:20px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:500 14px var(--body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer}
+button:hover{border-color:var(--focus)}button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ctl[aria-pressed="true"]{background:var(--fg);color:var(--color-bg);border-color:var(--fg)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--k);margin-right:6px}
+.claude{--k:var(--claude)}.perplexity{--k:var(--perplexity)}.web{--k:var(--web)}.code{--k:var(--code)}.human{--k:var(--human)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}
+.layout>*{min-width:0}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 28px 16px 16px}
+.stage p{color:var(--muted);margin-bottom:12px}
+.nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 22px;list-style:none;margin:0;padding:0}
+.nodes li{position:relative;display:flex}
+.nodes li:not(:last-child)::after{content:"→";position:absolute;right:-19px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.node{width:100%;text-align:left;border:2px solid var(--k);padding:8px 10px;line-height:1.25}
+.node small{display:block;color:var(--k);font:500 12px var(--body);margin-bottom:2px}
+.node[aria-pressed="true"]{background:var(--k);color:var(--on)}.node[aria-pressed="true"] small{color:var(--on)}
+.node.off{border-style:dashed}
+.fade{opacity:.25}
+.flow{text-align:center;color:var(--muted);font-size:14px;padding-block:7px}.flow::before{content:"↓";display:block;font-size:20px;line-height:1;color:var(--fg)}
+.fork{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.out{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface)}
+.out b{display:block}
+.ask{border:2px solid var(--human);border-radius:10px;padding:14px;background:var(--surface)}
+.ask .fork{margin-top:10px}.out.hit{border:2px solid var(--human)}
+aside{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+aside h2{margin-bottom:10px}aside dl{margin:14px 0}dt{font-weight:600;margin-top:10px}dd{margin:0;color:var(--muted)}code{font:13px var(--mono);overflow-wrap:anywhere}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.foot{margin-top:28px;max-width:70ch;color:var(--muted);font-size:14px}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:sticky;top:auto;bottom:0;z-index:3;max-height:38vh;overflow:auto;padding:12px 14px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}aside h2{margin-bottom:4px}aside dl{display:none}aside .nav{margin-top:10px}}
+@media(max-width:480px){.nodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+:root[data-mode='light'] .agents{--claude:#a34d16;--perplexity:#0b6b7c;--web:#6545a4;--code:#596a74;--human:#a51f4f;--on:#fff}
+</style>

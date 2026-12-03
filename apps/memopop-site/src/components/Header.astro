@@ -5,7 +5,7 @@ import SearchBox from '@components/SearchBox.astro';
 
 interface Props {
   /** Highlight a nav item to indicate the current section. */
-  active?: 'home' | 'changelog' | 'notes' | 'search';
+  active?: 'home' | 'agents' | 'changelog' | 'notes' | 'search';
   /** Use the compact variant (no nav, just brand + toggle) on archive detail pages. */
   compact?: boolean;
 }
@@ -24,6 +24,7 @@ const base = import.meta.env.BASE_URL;
     {!compact && (
       <nav class="site-header__nav" aria-label="Primary">
         <a href={base} class={active === 'home' ? 'is-active' : ''}>Splash</a>
+        <a href={`${base}agents`} class={active === 'agents' ? 'is-active' : ''}>Agents</a>
         <a href={`${base}changelog`} class={active === 'changelog' ? 'is-active' : ''}>Changelog</a>
         <a href={`${base}context-v`} class={active === 'notes' ? 'is-active' : ''}>Notes</a>
         <a href={`${base}search`} class={active === 'search' ? 'is-active' : ''}>Search</a>
