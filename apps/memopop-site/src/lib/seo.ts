@@ -30,6 +30,8 @@ export interface SeoMeta {
   canonical: string;
   ogType: 'website' | 'article' | 'profile';
   ogImage?: OgImage;
+  /** Wide image for twitter:image. Falls back to ogImage. */
+  twitterImage?: OgImage;
   twitterCard: 'summary' | 'summary_large_image';
   twitterSite?: string;
   twitterCreator?: string;
@@ -72,6 +74,8 @@ export interface SeoFromPageInput {
   title: string;
   description?: string;
   ogImage?: OgImage | string | null;
+  /** Wide image for twitter:image when ogImage is the tall card. */
+  twitterImage?: OgImage;
   ogType?: SeoMeta['ogType'];
   noindex?: boolean;
   /** When true, suffixes the title with " — MemoPop AI". Defaults to true unless title already contains the brand. */
@@ -89,6 +93,7 @@ export function seoFromPage(input: SeoFromPageInput): SeoMeta {
     canonical: resolveCanonical(input.astro),
     ogType: input.ogType ?? 'website',
     ogImage,
+    twitterImage: input.twitterImage,
     twitterCard: ogImage ? 'summary_large_image' : 'summary',
     twitterSite: SITE_DEFAULTS.twitterSite,
     twitterCreator: SITE_DEFAULTS.twitterCreator,

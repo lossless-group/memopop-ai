@@ -6,6 +6,7 @@ interface Props {
 }
 
 const { seo } = Astro.props;
+const twitterImage = seo.twitterImage ?? seo.ogImage;
 ---
 
 <title>{seo.title}</title>
@@ -42,8 +43,8 @@ const { seo } = Astro.props;
 {seo.twitterCreator && <meta name="twitter:creator" content={seo.twitterCreator} />}
 <meta name="twitter:title" content={seo.title} />
 <meta name="twitter:description" content={seo.description} />
-{seo.ogImage && <meta name="twitter:image" content={seo.ogImage.url} />}
-{seo.ogImage?.alt && <meta name="twitter:image:alt" content={seo.ogImage.alt} />}
+{twitterImage && <meta name="twitter:image" content={twitterImage.url} />}
+{twitterImage?.alt && <meta name="twitter:image:alt" content={twitterImage.alt} />}
 
 {/* JSON-LD */}
 {seo.jsonLd && (

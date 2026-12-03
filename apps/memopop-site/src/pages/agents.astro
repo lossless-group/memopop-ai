@@ -1,16 +1,30 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/Header.astro';
+import { seoFromPage, type OgImage } from '@lib/seo';
 
 // Step list, order and endings come from apps/memopop-orchestrator/src/workflow.py.
 // Nothing regenerates this page: when the pipeline changes, update the `S` and `E`
-// lists in the inline script and the commit named in the footnote.
+// lists in the inline script and the commit named in the footnote. Share images: update og/agents.html, run og/render.sh.
+
+const shareImage = (name: string, width: number, height: number): OgImage => ({
+  url: new URL(`${import.meta.env.BASE_URL}ogimage__MemoPop-Agents--${name}.jpg`, Astro.site).toString(),
+  width,
+  height,
+  alt: 'How the agents work: the steps of a MemoPop run as colored squares in five stages, with a person approving the sources after research.',
+  type: 'image/jpeg',
+});
+
+const seo = seoFromPage({
+  astro: { url: Astro.url, site: Astro.site },
+  title: 'How the agents work — MemoPop AI',
+  description: 'Click through every step MemoPop takes to write an investment memo, and see what does the work at each one.',
+  ogImage: shareImage('BannerTall', 1080, 1440),
+  twitterImage: shareImage('Banner', 1200, 630),
+});
 ---
 
-<BaseLayout
-  title="How the agents work — MemoPop AI"
-  description="Click through every step MemoPop takes to write an investment memo, and see what does the work at each one."
->
+<BaseLayout seo={seo}>
   <Header active="agents" />
 
   <main class="agents">
