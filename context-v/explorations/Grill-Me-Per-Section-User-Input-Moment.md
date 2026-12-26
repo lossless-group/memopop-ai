@@ -37,7 +37,7 @@ type: Explorations
 
 For some memo sections, the gap between the **exhaustive research artifact** and the **synthesized section that ships in the memo** is too large for the model to bridge on its own without making a frame choice that should belong to the user.
 
-The clearest case is competitive analysis (see [[competitive-analysis]] in `context-v/agent-skills/`):
+The clearest case is competitive analysis (see [[competitive-analysis]] in the DidiDecks skill pack):
 
 - The research file should be **exhaustive**: every competitor classified on two axes (stage ring × competitor type), with notes, sources, and reasoning for every noisewashing-vs-genuine-threat reclassification.
 - The memo section must be **synthesized**: a table, a list grouped by ring or type, a concentric-ring diagram, or a 2×2 — collapsed to something a partner can scan in under a minute.
@@ -161,7 +161,7 @@ The model can produce any of the five competitive synthesis frames competently. 
 
 ## See also
 
-- [[competitive-analysis]] — taxonomy this builds on (`ai-labs/memopop-ai/context-v/agent-skills/competitive-analysis/SKILL.md`)
+- [[competitive-analysis]] — taxonomy this builds on (`context-v/agent-skills/skill-packs/dididecks/skills/competitive-analysis/SKILL.md` at the monorepo root)
 - `apps/memopop-orchestrator/CLAUDE.md` — current pipeline shape and the "two recent explorations" section on architectural direction
 - `apps/memopop-orchestrator/context-v/Containerizing-Internal-Comments-and-Recommendations-for-Consideration.md` — related pattern for human-in-the-loop input
 - `context-v/explorations/Separating-Retrieval-from-Generation-in-Agent-Pipelines.md` — related, on splitting agent responsibilities

@@ -112,10 +112,13 @@ Same convention as elsewhere in the Lossless tree (see the `context-vigilance` s
 
 Existing agent-skills:
 
-- `competitive-analysis/` — taxonomy for competitor classification in memos
-- `market-capture-analysis/` — sizing/capture analytical pattern
-- `timeline-scenario-analysis/` — scenario modelling pattern
 - `thesis-bleed-cleanup/` — post-generation editorial pass that confines an over-invoked external thesis to its structural homes (Exec Summary + the section whose job is that thesis + Closing Assessment); came out of multi-agent-writer pipelines reaching for the same powerful external source independently
+
+The three analysis skills live in the [DidiDecks skill pack](https://github.com/lossless-group/dididecks-skills-pack), the one place to edit them:
+
+- [`competitive-analysis`](https://github.com/lossless-group/dididecks-skills-pack/tree/main/skills/competitive-analysis/): who the competitors are, by stage and type
+- [`market-capture-analysis`](https://github.com/lossless-group/dididecks-skills-pack/tree/main/skills/market-capture-analysis/): size the market from sourced inputs, then see what each step of market share is worth
+- [`timeline-scenario-analysis`](https://github.com/lossless-group/dididecks-skills-pack/tree/main/skills/timeline-scenario-analysis/): how fast the company could get there
 
 Two top-level files worth knowing:
 
